@@ -1,15 +1,24 @@
-# top-document-query
+# TOP Document Query
 
-`top-document-query` contains document-query adapters used by TOP, especially the Elasticsearch text adapter and integrations with external [Concept Graphs services](https://github.com/Onto-Med/concept-graphs).
+## Introduction
+
+`top-document-query` is a Java project that provides document search and clustering logic for the TOP Framework. See [top-deployment](https://github.com/Onto-Med/top-deployment) for documentation of the whole framework.
+
+Its two main features are:
+
+- Interfaces for developers to implement adapters that generate queries in a specific query language. An Elasticsearch text adapter is provided.
+- `care.smith.top.top_document_query.concept_graphs_api.ConceptPipelineManager`, which connects to and exposes functionality of [Concept Graphs services](https://github.com/Onto-Med/concept-graphs).
 
 ## Text adapter configuration
 
-Document data sources are configured via YAML files and parsed into `TextAdapterConfig`.
+Implemented adapters can be referenced and configured via YAML files, which are parsed into `TextAdapterConfig`.
 
 Example:
 
 ```yaml
+# Distinct name of the adapter
 id: Example_Data_Source
+# Fully qualified class name of the TextAdapter implementation
 adapter: care.smith.top.top_document_query.adapter.elasticsearch.ElasticsearchAdapter
 connection:
   url: http://localhost

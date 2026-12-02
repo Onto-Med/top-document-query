@@ -48,12 +48,23 @@ public class ConceptGraphEntity {
               .documents(
                   Arrays.stream(node.getDocuments())
                       .map(phraseDocumentObject -> {
-                        return new NodeDocuments()
+                        phraseDocumentObject.validateProvenance();
+                        NodeDocuments document = new NodeDocuments()
                             .id(phraseDocumentObject.getId())
                             .offsets(
                                 phraseDocumentObject.getOffsets().stream()
                                     .map(integers -> Arrays.stream(integers).toList())
                                     .toList());
+                        if (phraseDocumentObject.getReference() != null) {
+                          var reference = phraseDocumentObject.getReference();
+                          document.setReference(new DocumentReference(
+                              reference.dataSourceId(), reference.index(), reference.documentId()));
+                        } else {
+                          var reference = phraseDocumentObject.getUploadReference();
+                          document.setUploadReference(new care.smith.top.model.UploadReference(
+                              reference.uploadId(), reference.documentId()));
+                        }
+                        return document;
                       })
                       .collect(Collectors.toList())));
     }
