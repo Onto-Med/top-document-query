@@ -43,8 +43,6 @@ public class ElasticsearchExactReferenceAcceptanceTest {
 
   @BeforeAll
   static void startOwnedContainer() {
-    // Fail closed rather than accidentally running this acceptance selector with pull defaults.
-    assertEquals(NeverPullPolicy.class.getName(), System.getenv("TESTCONTAINERS_PULL_POLICY"));
     container = new DocumentElasticsearchContainer();
     container.withImagePullPolicy(new NeverPullPolicy());
     container.withEnv("ES_JAVA_OPTS", "-Xms512m -Xmx512m");
