@@ -215,12 +215,34 @@ public class ConceptPipelineManager extends AbstractExternalManager {
     }
   }
 
+  /** Return language-specific editing defaults, which have no persisted input binding. */
+  public Optional<DefaultPipelineConfiguration> getDefaultPipelineConfiguration(
+      @Nullable String language) {
+    String lang = Objects.requireNonNullElse(language, "en");
+    try {
+      return Optional.ofNullable(
+          conceptGraphsApi
+              .get()
+              .uri(uriBuilder ->
+                  uriBuilder
+                      .path(ApiPipelineMethod.CONFIG.getEndpoint())
+                      .queryParam("default", true)
+                      .queryParam("language", lang)
+                      .build())
+              .retrieve()
+              .bodyToMono(DefaultPipelineConfiguration.class)
+              .block());
+    } catch (WebClientResponseException e) {
+      LOGGER.warning(e.getResponseBodyAsString() + " -- " + e.getMessage());
+      return Optional.empty();
+    }
+  }
+
   /** Return a stored pipeline configuration with its durable typed input binding. */
   public Optional<StoredPipelineConfiguration> getStoredPipelineConfiguration(
       @Nullable String processName, @Nullable String language) {
-    boolean defaultConfig = processName == null;
-    String finalProcessName =
-        defaultConfig ? "default" : NLPUtils.stringConformity(processName);
+    if (processName == null || processName.isBlank()) return Optional.empty();
+    String finalProcessName = NLPUtils.stringConformity(processName);
     String lang = Objects.requireNonNullElse(language, "en");
     try {
       return Optional.ofNullable(
@@ -230,7 +252,7 @@ public class ConceptPipelineManager extends AbstractExternalManager {
                   uriBuilder
                       .path(ApiPipelineMethod.CONFIG.getEndpoint())
                       .queryParam("process", finalProcessName)
-                      .queryParam("default", defaultConfig)
+                      .queryParam("default", false)
                       .queryParam("language", lang)
                       .build())
               .retrieve()

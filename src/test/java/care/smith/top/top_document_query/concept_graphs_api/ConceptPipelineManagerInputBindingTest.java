@@ -11,6 +11,7 @@ import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONObject;
 import org.junit.jupiter.api.Test;
@@ -201,6 +202,41 @@ class ConceptPipelineManagerInputBindingTest {
   }
 
   @Test
+  void languageDefaultsDecodeWithoutInputAndNeverRequestAStoredProcess() throws Exception {
+    ConceptPipelineManager manager = new ConceptPipelineManager("http://unused.invalid");
+    AtomicReference<ClientRequest> captured = new AtomicReference<>();
+    for (String language : new String[] {"en", "de"}) {
+      // Same envelope as conf/pipeline-config_{en,de}.json: no stored input field.
+      manager.conceptGraphsApi = clientReturning(HttpStatus.OK,
+          "{\"name\":\"default\",\"language\":\"" + language
+              + "\",\"config\":{\"data\":{\"language\":\"" + language
+              + "\"},\"graph\":{}},\"document_server\":{},\"vectorstore_server\":{}}",
+          captured);
+      var defaults = manager.getDefaultPipelineConfiguration(language).orElseThrow();
+      assertEquals(language, defaults.language());
+      assertEquals(Map.of("language", language), defaults.config().get("data"));
+      assertEquals("/pipeline/configuration", captured.get().url().getPath());
+      assertEquals("default=true&language=" + language, captured.get().url().getQuery());
+    }
+    manager.getDefaultPipelineConfiguration(null);
+    assertEquals("default=true&language=en", captured.get().url().getQuery());
+  }
+
+  @Test
+  void storedConfigurationNeverFallsBackToDefaultsAndRejectsLegacyMissingInput() throws Exception {
+    ConceptPipelineManager manager = new ConceptPipelineManager("http://unused.invalid");
+    AtomicReference<ClientRequest> captured = new AtomicReference<>();
+    manager.conceptGraphsApi = clientReturning(HttpStatus.OK,
+        "{\"name\":\"proc\",\"language\":\"en\",\"config\":{\"data\":{}}}", captured);
+    assertTrue(manager.getStoredPipelineConfiguration(null, "en").isEmpty());
+    assertTrue(manager.getStoredPipelineConfiguration(" ", "en").isEmpty());
+    assertNull(captured.get());
+    assertThrows(RuntimeException.class,
+        () -> manager.getStoredPipelineConfiguration("Proc", "en"));
+    assertEquals("process=proc&default=false&language=en", captured.get().url().getQuery());
+  }
+
+  @Test
   void typedStoredConfigurationUsesStrictBindingsAndNonStrictEnvelope() throws Exception {
     ConceptPipelineManager manager = new ConceptPipelineManager("http://unused.invalid");
     manager.conceptGraphsApi =
@@ -211,6 +247,15 @@ class ConceptPipelineManagerInputBindingTest {
     StoredPipelineConfiguration stored =
         manager.getStoredPipelineConfiguration("proc", "en").orElseThrow();
     assertEquals("generated", ((StoredZipInputBinding) stored.input()).uploadId());
+
+    manager.conceptGraphsApi =
+        clientReturning(
+            HttpStatus.OK,
+            "{\"name\":\"proc\",\"language\":\"en\",\"input\":{\"kind\":\"server\",\"dataSourceId\":\"s\",\"index\":\"i\"},\"config\":{\"data\":{\"use_lemma\":false}}}",
+            null);
+    stored = manager.getStoredPipelineConfiguration("proc", "en").orElseThrow();
+    assertEquals(new ServerInputBinding("s", "i"), stored.input());
+    assertEquals(Map.of("use_lemma", false), stored.config().get("data"));
 
     manager.conceptGraphsApi =
         clientReturning(
