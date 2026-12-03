@@ -9,6 +9,7 @@ See [`Example_Adapter_v2.yml`](Example_Adapter_v2.yml) and the
 ```yaml
 configVersion: 2
 id: example-documents
+title: Example Documents
 connection:
   endpoints:
     - https://localhost:9201
@@ -37,6 +38,11 @@ services:
       - http://localhost:8883
 ```
 
+- `id` is the stable machine identifier used by permissions, saved queries and exact references.
+  Both YAML formats accept an optional `title` for display only. A nonblank title is preserved
+  verbatim (not trimmed); absent, null, empty or whitespace-only titles fall back in the backend
+  to the ID with underscores replaced by spaces. Changing a title never renames an ID. Do not
+  rename an existing ID without migrating and verifying its persistent references.
 - `source.indices` lists allowed index/alias names, not an implicit import destination. V2 requires
   explicit, unique, lowercase names rather than wildcard expressions.
 - `source.batchSize` is shared by Java retrieval/page sizes and downstream ingestion fetches.

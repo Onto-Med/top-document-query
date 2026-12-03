@@ -84,6 +84,7 @@
       "properties": {
         "configVersion": { "const": 1 },
         "id": { "$ref": "#/definitions/name" },
+        "title": { "type": ["string", "null"], "description": "Optional display title; null or blank uses the ID with underscores replaced by spaces." },
         "adapter": { "$ref": "#/definitions/name" },
         "connection": { "$ref": "#/definitions/legacyConnection" },
         "dateField": { "$ref": "#/definitions/name", "description": "Legacy metadata; not used by the adapter." },
@@ -109,6 +110,7 @@
       "properties": {
         "configVersion": { "const": 2 },
         "id": { "$ref": "#/definitions/name" },
+        "title": { "type": ["string", "null"], "description": "Optional display title; null or blank uses the ID with underscores replaced by spaces." },
         "adapter": { "$ref": "#/definitions/name" },
         "connection": {
           "type": "object", "additionalProperties": false,

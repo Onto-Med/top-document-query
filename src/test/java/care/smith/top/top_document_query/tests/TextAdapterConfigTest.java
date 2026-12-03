@@ -27,6 +27,24 @@ class TextAdapterConfigTest {
   }
 
   @Test
+  void optionalTitleLoadsWithoutChangingIdInBothFormats() throws IOException {
+    for (String base :
+        List.of("connection: {url: 'http://localhost', port: 9200}\n",
+            v2("  indices: [one]\n"))) {
+      String yaml = base + "id: Stable_Source-ID\n";
+      assertNull(load(yaml).getTitle());
+      assertNull(load(yaml + "title: null\n").getTitle());
+      for (String title : List.of("", "   ", "  Readable source  ")) {
+        TextAdapterConfig config = load(yaml + "title: '" + title + "'\n");
+        assertEquals("Stable_Source-ID", config.getId());
+        assertEquals(title, config.getTitle());
+      }
+      assertThrows(IllegalArgumentException.class,
+          () -> load(yaml + "title: Readable source\ntitel: unknown\n"));
+    }
+  }
+
+  @Test
   void exampleV2LoadsWithLegacyAccessors() throws Exception {
     Path file = Path.of(getClass().getResource("/config/Example_Adapter_v2.yml").toURI());
     TextAdapterConfig config = TextAdapterConfig.getInstance(file.toString());

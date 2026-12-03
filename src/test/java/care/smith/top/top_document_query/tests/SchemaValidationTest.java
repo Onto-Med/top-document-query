@@ -46,6 +46,23 @@ public class SchemaValidationTest {
   }
 
   @Test
+  public void optionalTitlesPreserveStrictSchemaInBothFormats() throws IOException {
+    ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
+    SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7);
+    Schema schema = registry.getSchema(TextAdapterConfig.class.getResourceAsStream(SCHEMA_FILE));
+    for (String base : List.of(
+        "connection: {url: 'http://localhost', port: 9200}\n",
+        "configVersion: 2\nconnection: {endpoints: ['http://localhost:9200']}\nsource: {indices: [one]}\n")) {
+      for (String title : List.of("", "title: null\n", "title: ''\n", "title: '   '\n",
+          "title: Readable source\n")) {
+        Assertions.assertTrue(schema.validate(mapper.readTree(base + title)).isEmpty());
+        Assertions.assertFalse(
+            schema.validate(mapper.readTree(base + title + "titel: unknown\n")).isEmpty());
+      }
+    }
+  }
+
+  @Test
   public void validatesServiceEndpointLists() throws IOException {
     ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
     SchemaRegistry registry = SchemaRegistry.withDefaultDialect(SpecificationVersion.DRAFT_7);

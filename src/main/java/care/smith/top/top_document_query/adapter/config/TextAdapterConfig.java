@@ -15,6 +15,8 @@ public class TextAdapterConfig {
   @JsonSetter(nulls = Nulls.SKIP)
   private String id = "Default Adapter";
 
+  private String title;
+
   @JsonSetter(nulls = Nulls.SKIP)
   private String adapter = ElasticsearchAdapter.class.getName();
 
@@ -169,6 +171,14 @@ public class TextAdapterConfig {
 
   public void setId(String id) {
     this.id = id;
+  }
+
+  public String getTitle() {
+    return title;
+  }
+
+  public void setTitle(String title) {
+    this.title = title;
   }
 
   public String getOtherId() {

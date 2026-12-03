@@ -59,6 +59,7 @@ final class AdapterConfigLoader {
     TextAdapterConfig config = new TextAdapterConfig();
     config.setConfigVersion(2);
     if (value.id() != null) config.setId(value.id());
+    config.setTitle(value.title());
     if (value.adapter() != null) config.setAdapter(value.adapter());
     config.setConnection(value.connection());
     config.setIndex(value.source().indices().toArray(String[]::new));
@@ -100,6 +101,7 @@ final class AdapterConfigLoader {
   record V2(
       Integer configVersion,
       String id,
+      String title,
       String adapter,
       Connection connection,
       Source source,
