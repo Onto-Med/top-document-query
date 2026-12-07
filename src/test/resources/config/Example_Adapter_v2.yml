@@ -40,3 +40,6 @@ services:
     endpoints:
       - http://localhost:8882
       - http://192.168.48.111:8882
+
+queryExpansion:
+  enabled: true
