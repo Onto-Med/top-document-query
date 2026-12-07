@@ -74,15 +74,12 @@ public class QueryExpansionBundleCompilerTest {
     assertEquals(3, bundles.size());
     assertEquals(
         List.of("mapping-a:confirmed_by", "mapping-a:treated_by", "mapping-b:treated_by"),
-        bundles.stream()
-            .map(bundle -> bundle.mappingId() + ":" + bundle.relationId())
-            .toList());
+        bundles.stream().map(bundle -> bundle.mappingId() + ":" + bundle.relationId()).toList());
   }
 
   @Test
   public void removesDuplicateEdgesAndOmitsIgnoredComponents() {
-    QueryExpansionRelationEdge included =
-        edge("mapping", "treated_by", "infarction", "aspirin");
+    QueryExpansionRelationEdge included = edge("mapping", "treated_by", "infarction", "aspirin");
     QueryExpansionRelationEdge ignored =
         new QueryExpansionRelationEdge(
             "ignored-mapping",
@@ -151,22 +148,11 @@ public class QueryExpansionBundleCompilerTest {
 
     assertEquals(1, bundles.size());
     Expression expression = bundles.get(0).expression();
-    assertTrue(
-        evaluate(
-            expression,
-            Map.of("source-a", true, "source-b", false, "target", false)));
-    assertTrue(
-        evaluate(
-            expression,
-            Map.of("source-a", false, "source-b", true, "target", false)));
+    assertTrue(evaluate(expression, Map.of("source-a", true, "source-b", false, "target", false)));
+    assertTrue(evaluate(expression, Map.of("source-a", false, "source-b", true, "target", false)));
+    assertFalse(evaluate(expression, Map.of("source-a", true, "source-b", false, "target", true)));
     assertFalse(
-        evaluate(
-            expression,
-            Map.of("source-a", true, "source-b", false, "target", true)));
-    assertFalse(
-        evaluate(
-            expression,
-            Map.of("source-a", false, "source-b", false, "target", false)));
+        evaluate(expression, Map.of("source-a", false, "source-b", false, "target", false)));
   }
 
   @Test
@@ -189,8 +175,9 @@ public class QueryExpansionBundleCompilerTest {
       case And.ID -> arguments.stream().allMatch(argument -> evaluate(argument, values));
       case Or.ID -> arguments.stream().anyMatch(argument -> evaluate(argument, values));
       case Not.ID -> !evaluate(arguments.get(0), values);
-      default -> throw new IllegalArgumentException(
-          "Unsupported test expression: " + expression.getFunctionId());
+      default ->
+          throw new IllegalArgumentException(
+              "Unsupported test expression: " + expression.getFunctionId());
     };
   }
 

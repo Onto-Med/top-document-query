@@ -90,7 +90,8 @@ public abstract class TextAdapter {
 
   public Optional<Expression> compileQueryExpansionRelation(
       String strategy, String sourceEntityId, String targetEntityId) {
-    return QueryExpansionExpressionCompiler.compileRelation(strategy, sourceEntityId, targetEntityId);
+    return QueryExpansionExpressionCompiler.compileRelation(
+        strategy, sourceEntityId, targetEntityId);
   }
 
   /** Return a request-scoped view; implementations must not mutate shared configuration. */

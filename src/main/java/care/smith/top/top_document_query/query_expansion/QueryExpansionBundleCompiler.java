@@ -57,19 +57,17 @@ public final class QueryExpansionBundleCompiler {
     }
 
     List<QueryExpansionBundle> bundles = new ArrayList<>();
-    groupedEdges.forEach(
-        (group, edges) -> {
-          for (Set<String> component : connectedComponents(edges)) {
-            List<QueryExpansionRelationEdge> componentEdges =
-                edges.stream()
-                    .filter(
-                        edge ->
-                            component.contains(edge.sourceEntityId())
-                                && component.contains(edge.targetEntityId()))
-                    .toList();
-            compileComponent(group, componentEdges).ifPresent(bundles::add);
-          }
-        });
+    groupedEdges.forEach((group, edges) -> {
+      for (Set<String> component : connectedComponents(edges)) {
+        List<QueryExpansionRelationEdge> componentEdges =
+            edges.stream()
+                .filter(edge ->
+                    component.contains(edge.sourceEntityId())
+                        && component.contains(edge.targetEntityId()))
+                .toList();
+        compileComponent(group, componentEdges).ifPresent(bundles::add);
+      }
+    });
     return List.copyOf(bundles);
   }
 
@@ -81,11 +79,10 @@ public final class QueryExpansionBundleCompiler {
 
     Set<String> sourceEntityIds = new TreeSet<>();
     Set<String> targetEntityIds = new TreeSet<>();
-    edges.forEach(
-        edge -> {
-          sourceEntityIds.add(edge.sourceEntityId());
-          targetEntityIds.add(edge.targetEntityId());
-        });
+    edges.forEach(edge -> {
+      sourceEntityIds.add(edge.sourceEntityId());
+      targetEntityIds.add(edge.targetEntityId());
+    });
 
     return Optional.of(
         new QueryExpansionBundle(
@@ -106,40 +103,34 @@ public final class QueryExpansionBundleCompiler {
 
     List<Expression> expressions =
         edges.stream()
-            .map(
-                edge ->
-                    QueryExpansionExpressionCompiler.compileRelation(
-                        edge.strategy(), edge.sourceEntityId(), edge.targetEntityId()))
+            .map(edge ->
+                QueryExpansionExpressionCompiler.compileRelation(
+                    edge.strategy(), edge.sourceEntityId(), edge.targetEntityId()))
             .flatMap(Optional::stream)
             .toList();
     if (expressions.isEmpty()) return Optional.empty();
     return Optional.of(expressions.size() == 1 ? expressions.get(0) : Or.of(expressions));
   }
 
-  private static Expression compileExclusionComponent(
-      List<QueryExpansionRelationEdge> edges) {
+  private static Expression compileExclusionComponent(List<QueryExpansionRelationEdge> edges) {
     Map<String, Set<String>> targetsBySource = new TreeMap<>();
-    edges.forEach(
-        edge ->
-            targetsBySource
-                .computeIfAbsent(edge.sourceEntityId(), ignored -> new TreeSet<>())
-                .add(edge.targetEntityId()));
+    edges.forEach(edge ->
+        targetsBySource
+            .computeIfAbsent(edge.sourceEntityId(), ignored -> new TreeSet<>())
+            .add(edge.targetEntityId()));
 
     List<Expression> sourceClauses =
         targetsBySource.entrySet().stream()
-            .map(
-                entry -> {
-                  List<Expression> targets = entry.getValue().stream().map(Exp::ofEntity).toList();
-                  Expression excludedTargets =
-                      targets.size() == 1 ? targets.get(0) : Or.of(targets);
-                  return And.of(Exp.ofEntity(entry.getKey()), Not.of(excludedTargets));
-                })
+            .map(entry -> {
+              List<Expression> targets = entry.getValue().stream().map(Exp::ofEntity).toList();
+              Expression excludedTargets = targets.size() == 1 ? targets.get(0) : Or.of(targets);
+              return And.of(Exp.ofEntity(entry.getKey()), Not.of(excludedTargets));
+            })
             .toList();
     return sourceClauses.size() == 1 ? sourceClauses.get(0) : Or.of(sourceClauses);
   }
 
-  private static List<Set<String>> connectedComponents(
-      List<QueryExpansionRelationEdge> edges) {
+  private static List<Set<String>> connectedComponents(List<QueryExpansionRelationEdge> edges) {
     Map<String, Set<String>> adjacency = new TreeMap<>();
     for (QueryExpansionRelationEdge edge : edges) {
       adjacency
@@ -170,6 +161,5 @@ public final class QueryExpansionBundleCompiler {
     return components;
   }
 
-  private record GroupKey(
-      String mappingId, String relationId, QueryExpansionStrategy strategy) {}
+  private record GroupKey(String mappingId, String relationId, QueryExpansionStrategy strategy) {}
 }

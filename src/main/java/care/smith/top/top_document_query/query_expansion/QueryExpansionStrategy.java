@@ -25,15 +25,9 @@ public enum QueryExpansionStrategy {
       "Exclude documents matching the target concept from the source concept context.",
       true),
   RECALL_EXPANSION(
-      "recall_expansion",
-      "Recall expansion",
-      "Broaden the query to increase recall.",
-      true),
+      "recall_expansion", "Recall expansion", "Broaden the query to increase recall.", true),
   SPECIFICITY_FOCUS(
-      "specificity_focus",
-      "Specificity focus",
-      "Narrow the query to increase specificity.",
-      true),
+      "specificity_focus", "Specificity focus", "Narrow the query to increase specificity.", true),
   PROXIMITY_CONTEXT(
       "proximity_context",
       "Proximity context",
@@ -44,19 +38,14 @@ public enum QueryExpansionStrategy {
       "Phrase context",
       "Generate or search combined source-target phrase context.",
       true),
-  IGNORE(
-      "ignore",
-      "Ignore",
-      "Do not compile this relation into a generated expression.",
-      true);
+  IGNORE("ignore", "Ignore", "Do not compile this relation into a generated expression.", true);
 
   private final String id;
   private final String title;
   private final String description;
   private final boolean expressionSupported;
 
-  QueryExpansionStrategy(
-      String id, String title, String description, boolean expressionSupported) {
+  QueryExpansionStrategy(String id, String title, String description, boolean expressionSupported) {
     this.id = id;
     this.title = title;
     this.description = description;

@@ -157,8 +157,7 @@ public class ConceptPipelineManager extends AbstractExternalManager {
       @Nullable Boolean returnStatistics) {
     MultiValueMap<String, Object> parts =
         buildServerMultipartParts(input, documentServerConfiguration, configurations);
-    return callTypedMultipart(
-        labels, processName, language, skipPresent, returnStatistics, parts);
+    return callTypedMultipart(labels, processName, language, skipPresent, returnStatistics, parts);
   }
 
   /** Start a multipart pipeline from a fresh ZIP. */
@@ -172,8 +171,7 @@ public class ConceptPipelineManager extends AbstractExternalManager {
       @Nullable Boolean skipPresent,
       @Nullable Boolean returnStatistics) {
     MultiValueMap<String, Object> parts = buildZipMultipartParts(input, data, configurations);
-    return callTypedMultipart(
-        labels, processName, language, skipPresent, returnStatistics, parts);
+    return callTypedMultipart(labels, processName, language, skipPresent, returnStatistics, parts);
   }
 
   /**
@@ -571,8 +569,7 @@ public class ConceptPipelineManager extends AbstractExternalManager {
     MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
     parts.add(
         "input",
-        jsonPart(
-            value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), "input.json"));
+        jsonPart(value.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8), "input.json"));
     return parts;
   }
 

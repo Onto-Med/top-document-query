@@ -51,10 +51,9 @@ public class QueryExpansionTest {
         QueryExpansionStrategy.values().length, QueryExpansionStrategy.getDefinitions().size());
     assertTrue(
         QueryExpansionStrategy.getDefinitions().stream()
-            .anyMatch(
-                definition ->
-                    "proximity_context".equals(definition.getId())
-                        && definition.isExpressionSupported()));
+            .anyMatch(definition ->
+                "proximity_context".equals(definition.getId())
+                    && definition.isExpressionSupported()));
   }
 
   @Test

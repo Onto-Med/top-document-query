@@ -74,18 +74,15 @@ public final class QueryExpansionExpressionNormalizer {
   private static Expression factorCommonConjuncts(List<Expression> disjuncts) {
     if (disjuncts.size() < 2
         || disjuncts.stream()
-            .anyMatch(
-                expression ->
-                    !And.ID.equals(expression.getFunctionId())
-                        || expression.getArguments() == null
-                        || expression.getArguments().size() < 2)) {
+            .anyMatch(expression ->
+                !And.ID.equals(expression.getFunctionId())
+                    || expression.getArguments() == null
+                    || expression.getArguments().size() < 2)) {
       return null;
     }
 
     List<Map<String, Expression>> conjunctsByBranch =
-        disjuncts.stream()
-            .map(expression -> byStructuralKey(expression.getArguments()))
-            .toList();
+        disjuncts.stream().map(expression -> byStructuralKey(expression.getArguments())).toList();
     Set<String> commonKeys = new LinkedHashSet<>(conjunctsByBranch.get(0).keySet());
     conjunctsByBranch.subList(1, conjunctsByBranch.size()).stream()
         .map(Map::keySet)
@@ -99,15 +96,14 @@ public final class QueryExpansionExpressionNormalizer {
         commonKeys.stream().sorted().map(conjunctsByBranch.get(0)::get).toList();
     List<Expression> remainders =
         conjunctsByBranch.stream()
-            .map(
-                branch -> {
-                  List<Expression> remaining =
-                      branch.entrySet().stream()
-                          .filter(entry -> !commonKeys.contains(entry.getKey()))
-                          .map(Map.Entry::getValue)
-                          .toList();
-                  return remaining.size() == 1 ? remaining.get(0) : And.of(remaining);
-                })
+            .map(branch -> {
+              List<Expression> remaining =
+                  branch.entrySet().stream()
+                      .filter(entry -> !commonKeys.contains(entry.getKey()))
+                      .map(Map.Entry::getValue)
+                      .toList();
+              return remaining.size() == 1 ? remaining.get(0) : And.of(remaining);
+            })
             .toList();
 
     Expression alternatives = remainders.size() == 1 ? remainders.get(0) : Or.of(remainders);
@@ -123,8 +119,7 @@ public final class QueryExpansionExpressionNormalizer {
     return byKey;
   }
 
-  private static Expression copyWithArguments(
-      Expression expression, List<Expression> arguments) {
+  private static Expression copyWithArguments(Expression expression, List<Expression> arguments) {
     return new Expression()
         .functionId(expression.getFunctionId())
         .type(expression.getType())

@@ -57,11 +57,8 @@ public class QueryExpansionManager extends AbstractExternalManager {
       return Optional.ofNullable(
           conceptGraphsApi
               .get()
-              .uri(
-                  uriBuilder ->
-                      uriBuilder
-                          .path(ApiQueryExpansionMethod.PROFILE.getEndpoint())
-                          .build(profileName))
+              .uri(uriBuilder ->
+                  uriBuilder.path(ApiQueryExpansionMethod.PROFILE.getEndpoint()).build(profileName))
               .retrieve()
               .bodyToMono(QueryExpansionProfileEntity.class)
               .block());

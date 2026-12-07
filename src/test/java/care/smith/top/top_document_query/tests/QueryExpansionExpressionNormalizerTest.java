@@ -17,8 +17,7 @@ public class QueryExpansionExpressionNormalizerTest {
 
   @Test
   public void flattensAndDeduplicatesAssociativeExpressions() {
-    Expression expression =
-        Or.of(Exp.ofEntity("b"), Or.of(Exp.ofEntity("a"), Exp.ofEntity("b")));
+    Expression expression = Or.of(Exp.ofEntity("b"), Or.of(Exp.ofEntity("a"), Exp.ofEntity("b")));
 
     Expression normalized = QueryExpansionExpressionNormalizer.normalize(expression);
 
@@ -131,8 +130,9 @@ public class QueryExpansionExpressionNormalizerTest {
       case And.ID -> arguments.stream().allMatch(argument -> evaluate(argument, values));
       case Or.ID -> arguments.stream().anyMatch(argument -> evaluate(argument, values));
       case Not.ID -> !evaluate(arguments.get(0), values);
-      default -> throw new IllegalArgumentException(
-          "Unsupported test expression: " + expression.getFunctionId());
+      default ->
+          throw new IllegalArgumentException(
+              "Unsupported test expression: " + expression.getFunctionId());
     };
   }
 }

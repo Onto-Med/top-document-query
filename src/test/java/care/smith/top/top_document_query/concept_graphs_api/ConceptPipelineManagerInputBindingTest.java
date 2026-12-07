@@ -76,8 +76,7 @@ class ConceptPipelineManagerInputBindingTest {
         IllegalArgumentException.class,
         () ->
             ConceptPipelineManager.buildServerJsonRequest(
-                new JSONObject()
-                    .put("document_server", new JSONObject().put("index", "different")),
+                new JSONObject().put("document_server", new JSONObject().put("index", "different")),
                 input));
   }
 
@@ -97,8 +96,7 @@ class ConceptPipelineManagerInputBindingTest {
         new String(
             ((ByteArrayResource) inputPart.getBody()).getByteArray(), StandardCharsets.UTF_8);
     assertEquals(
-        java.util.Set.of("kind", "dataSourceId", "index"),
-        new JSONObject(inputJson).keySet());
+        java.util.Set.of("kind", "dataSourceId", "index"), new JSONObject(inputJson).keySet());
     HttpEntity<?> yamlPart = (HttpEntity<?>) serverParts.getFirst("document_server_config");
     String yaml =
         new String(((ByteArrayResource) yamlPart.getBody()).getByteArray(), StandardCharsets.UTF_8);
@@ -124,16 +122,15 @@ class ConceptPipelineManagerInputBindingTest {
     ConceptPipelineManager manager = new ConceptPipelineManager("http://unused.invalid");
     manager.conceptGraphsApi =
         WebClient.builder()
-            .exchangeFunction(
-                request -> {
-                  captured.set(request);
-                  return Mono.just(
-                      ClientResponse.create(HttpStatus.ACCEPTED)
-                          .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                          .body(
-                              "{\"name\":\"proc\",\"status\":[],\"uploadReferences\":[{\"uploadId\":\"up\",\"documentId\":\"doc\"}]}")
-                          .build());
-                })
+            .exchangeFunction(request -> {
+              captured.set(request);
+              return Mono.just(
+                  ClientResponse.create(HttpStatus.ACCEPTED)
+                      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                      .body(
+                          "{\"name\":\"proc\",\"status\":[],\"uploadReferences\":[{\"uploadId\":\"up\",\"documentId\":\"doc\"}]}")
+                      .build());
+            })
             .build();
 
     PipelineResponseEntity response =
@@ -207,11 +204,15 @@ class ConceptPipelineManagerInputBindingTest {
     AtomicReference<ClientRequest> captured = new AtomicReference<>();
     for (String language : new String[] {"en", "de"}) {
       // Same envelope as conf/pipeline-config_{en,de}.json: no stored input field.
-      manager.conceptGraphsApi = clientReturning(HttpStatus.OK,
-          "{\"name\":\"default\",\"language\":\"" + language
-              + "\",\"config\":{\"data\":{\"language\":\"" + language
-              + "\"},\"graph\":{}},\"document_server\":{},\"vectorstore_server\":{}}",
-          captured);
+      manager.conceptGraphsApi =
+          clientReturning(
+              HttpStatus.OK,
+              "{\"name\":\"default\",\"language\":\""
+                  + language
+                  + "\",\"config\":{\"data\":{\"language\":\""
+                  + language
+                  + "\"},\"graph\":{}},\"document_server\":{},\"vectorstore_server\":{}}",
+              captured);
       var defaults = manager.getDefaultPipelineConfiguration(language).orElseThrow();
       assertEquals(language, defaults.language());
       assertEquals(Map.of("language", language), defaults.config().get("data"));
@@ -226,13 +227,16 @@ class ConceptPipelineManagerInputBindingTest {
   void storedConfigurationNeverFallsBackToDefaultsAndRejectsLegacyMissingInput() throws Exception {
     ConceptPipelineManager manager = new ConceptPipelineManager("http://unused.invalid");
     AtomicReference<ClientRequest> captured = new AtomicReference<>();
-    manager.conceptGraphsApi = clientReturning(HttpStatus.OK,
-        "{\"name\":\"proc\",\"language\":\"en\",\"config\":{\"data\":{}}}", captured);
+    manager.conceptGraphsApi =
+        clientReturning(
+            HttpStatus.OK,
+            "{\"name\":\"proc\",\"language\":\"en\",\"config\":{\"data\":{}}}",
+            captured);
     assertTrue(manager.getStoredPipelineConfiguration(null, "en").isEmpty());
     assertTrue(manager.getStoredPipelineConfiguration(" ", "en").isEmpty());
     assertNull(captured.get());
-    assertThrows(RuntimeException.class,
-        () -> manager.getStoredPipelineConfiguration("Proc", "en"));
+    assertThrows(
+        RuntimeException.class, () -> manager.getStoredPipelineConfiguration("Proc", "en"));
     assertEquals("process=proc&default=false&language=en", captured.get().url().getQuery());
   }
 
@@ -277,15 +281,14 @@ class ConceptPipelineManagerInputBindingTest {
   private static WebClient clientReturning(
       HttpStatus status, String body, AtomicReference<ClientRequest> captured) {
     return WebClient.builder()
-        .exchangeFunction(
-            request -> {
-              if (captured != null) captured.set(request);
-              return Mono.just(
-                  ClientResponse.create(status)
-                      .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                      .body(body)
-                      .build());
-            })
+        .exchangeFunction(request -> {
+          if (captured != null) captured.set(request);
+          return Mono.just(
+              ClientResponse.create(status)
+                  .header(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                  .body(body)
+                  .build());
+        })
         .build();
   }
 }

@@ -29,7 +29,8 @@ public class PhraseDocumentObject {
   /** Also checked at mapping time for instances assembled using setters. */
   public void validateProvenance() {
     if ((reference == null) == (uploadReference == null)) {
-      throw new IllegalArgumentException("Graph document requires exactly one provenance reference");
+      throw new IllegalArgumentException(
+          "Graph document requires exactly one provenance reference");
     }
   }
 

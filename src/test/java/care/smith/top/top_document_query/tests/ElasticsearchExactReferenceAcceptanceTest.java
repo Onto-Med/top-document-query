@@ -50,9 +50,10 @@ public class ElasticsearchExactReferenceAcceptanceTest {
         cmd -> cmd.getHostConfig().withMemory(1536L * 1024 * 1024));
     container.withStartupTimeout(Duration.ofSeconds(90));
     container.start();
-    transport = new RestClientTransport(
-        RestClient.builder(HttpHost.create(container.getHttpHostAddress())).build(),
-        new JacksonJsonpMapper());
+    transport =
+        new RestClientTransport(
+            RestClient.builder(HttpHost.create(container.getHttpHostAddress())).build(),
+            new JacksonJsonpMapper());
     client = new ElasticsearchClient(transport);
   }
 
@@ -71,21 +72,37 @@ public class ElasticsearchExactReferenceAcceptanceTest {
     String prefix = "exact-" + UUID.randomUUID();
     Fixture f = new Fixture(prefix + "-old", prefix + "-new", prefix + "-selected");
     for (String index : List.of(f.original(), f.replacement())) {
-      client.indices().create(c -> c.index(index)
-          .settings(s -> s.numberOfShards("1").numberOfReplicas("0")));
+      client
+          .indices()
+          .create(c -> c.index(index).settings(s -> s.numberOfShards("1").numberOfReplicas("0")));
     }
     addAlias(f.original(), f.alias());
     return f;
   }
 
   private void addAlias(String index, String alias) throws Exception {
-    client.indices().updateAliases(u -> u.actions(a -> a.add(v -> v.index(index).alias(alias)
-        .filter(q -> q.prefix(t -> t.field("name.keyword").value("visible-"))))));
+    client
+        .indices()
+        .updateAliases(u ->
+            u.actions(a ->
+                a.add(v ->
+                    v.index(index)
+                        .alias(alias)
+                        .filter(q -> q.prefix(t -> t.field("name.keyword").value("visible-"))))));
   }
 
   private void put(String index, String id, String text, boolean visible) throws Exception {
-    client.index(i -> i.index(index).id(id).document(Map.of(
-        "id", "business-" + id, "name", (visible ? "visible-" : "hidden-") + id, "text", text)));
+    client.index(i ->
+        i.index(index)
+            .id(id)
+            .document(
+                Map.of(
+                    "id",
+                    "business-" + id,
+                    "name",
+                    (visible ? "visible-" : "hidden-") + id,
+                    "text",
+                    text)));
     client.indices().refresh(r -> r.index(index));
   }
 
@@ -130,8 +147,11 @@ public class ElasticsearchExactReferenceAcceptanceTest {
       assertTrue(found.add(hit.reference()));
     }
     assertEquals(Set.of(original, replacement), found);
-    var secondHit = second.searchIndexedDocuments(Query.of(q -> q.matchAll(m -> m)), 0, false)
-        .getContent().getFirst();
+    var secondHit =
+        second
+            .searchIndexedDocuments(Query.of(q -> q.matchAll(m -> m)), 0, false)
+            .getContent()
+            .getFirst();
     assertEquals(otherSource, secondHit.reference());
     assertNotEquals(replacement, secondHit.reference());
   }
@@ -146,23 +166,38 @@ public class ElasticsearchExactReferenceAcceptanceTest {
     put(f.replacement(), "missing", "visible replacement for missing original", true);
     var adapter = adapter("source-a", f.alias());
     var original = new DocumentReference("source-a", f.original(), "same_id");
-    addAlias(f.replacement(), f.alias()); // Rollover adds a new backing index, retaining the old one.
-    assertEquals("authoritative original", adapter.getDocument(original, false).orElseThrow().getText());
-    // Establish that the excluded original really exists; only this fixture client bypasses the alias.
+    addAlias(
+        f.replacement(), f.alias()); // Rollover adds a new backing index, retaining the old one.
+    assertEquals(
+        "authoritative original", adapter.getDocument(original, false).orElseThrow().getText());
+    // Establish that the excluded original really exists; only this fixture client bypasses the
+    // alias.
     assertTrue(client.exists(e -> e.index(f.original()).id("hidden")).value());
-    assertTrue(adapter.getDocument(
-        new DocumentReference("source-a", f.original(), "hidden"), false).isEmpty());
-    assertEquals("visible collision", adapter.getDocument(
-        new DocumentReference("source-a", f.replacement(), "hidden"), false)
-        .orElseThrow().getText());
-    assertTrue(adapter.getDocument(
-        new DocumentReference("source-a", f.original(), "missing"), false).isEmpty());
+    assertTrue(
+        adapter
+            .getDocument(new DocumentReference("source-a", f.original(), "hidden"), false)
+            .isEmpty());
+    assertEquals(
+        "visible collision",
+        adapter
+            .getDocument(new DocumentReference("source-a", f.replacement(), "hidden"), false)
+            .orElseThrow()
+            .getText());
+    assertTrue(
+        adapter
+            .getDocument(new DocumentReference("source-a", f.original(), "missing"), false)
+            .isEmpty());
     // Remove only this test's alias membership, never an index or preexisting data.
-    client.indices().updateAliases(u -> u.actions(a -> a.remove(r -> r
-        .index(f.original()).alias(f.alias()))));
+    client
+        .indices()
+        .updateAliases(u -> u.actions(a -> a.remove(r -> r.index(f.original()).alias(f.alias()))));
     assertTrue(adapter.getDocument(original, false).isEmpty());
-    assertEquals("same-id replacement", adapter.getDocument(
-        new DocumentReference("source-a", f.replacement(), "same_id"), false).orElseThrow().getText());
+    assertEquals(
+        "same-id replacement",
+        adapter
+            .getDocument(new DocumentReference("source-a", f.replacement(), "same_id"), false)
+            .orElseThrow()
+            .getText());
   }
 
   @Test
@@ -177,24 +212,32 @@ public class ElasticsearchExactReferenceAcceptanceTest {
     put(f.replacement(), "missing", "wrong index replacement", true);
     put(f.replacement(), "foreign", "wrong source", true);
     var adapter = adapter("source-a", f.alias());
-    Set<DocumentReference> eligible = Set.of(
-        new DocumentReference("source-a", f.original(), "same_id"),
-        new DocumentReference("source-a", f.original(), "second"),
-        new DocumentReference("source-a", f.replacement(), "third"));
+    Set<DocumentReference> eligible =
+        Set.of(
+            new DocumentReference("source-a", f.original(), "same_id"),
+            new DocumentReference("source-a", f.original(), "second"),
+            new DocumentReference("source-a", f.replacement(), "third"));
     Set<DocumentReference> requested = new HashSet<>(eligible);
     requested.add(new DocumentReference("source-a", f.original(), "hidden"));
     requested.add(new DocumentReference("source-a", f.original(), "missing"));
     requested.add(new DocumentReference("source-b", f.replacement(), "foreign"));
-    // Same public-client query shape as DocumentService#getDocumentsForReferences, not a backend invocation.
-    var idsByIndex = requested.stream()
-        .filter(ref -> adapter.getConfig().getId().equals(ref.dataSourceId()))
-        .collect(Collectors.groupingBy(DocumentReference::index,
-            Collectors.mapping(DocumentReference::documentId, Collectors.toList())));
-    var clauses = idsByIndex.entrySet().stream()
-        .map(entry -> Query.of(q -> q.bool(b -> b
-            .filter(v -> v.term(t -> t.field("_index").value(entry.getKey())))
-            .filter(v -> v.ids(i -> i.values(entry.getValue()))))))
-        .toList();
+    // Same public-client query shape as DocumentService#getDocumentsForReferences, not a backend
+    // invocation.
+    var idsByIndex =
+        requested.stream()
+            .filter(ref -> adapter.getConfig().getId().equals(ref.dataSourceId()))
+            .collect(
+                Collectors.groupingBy(
+                    DocumentReference::index,
+                    Collectors.mapping(DocumentReference::documentId, Collectors.toList())));
+    var clauses =
+        idsByIndex.entrySet().stream()
+            .map(entry ->
+                Query.of(q ->
+                    q.bool(b ->
+                        b.filter(v -> v.term(t -> t.field("_index").value(entry.getKey())))
+                            .filter(v -> v.ids(i -> i.values(entry.getValue()))))))
+            .toList();
     var query = Query.of(q -> q.bool(b -> b.should(clauses).minimumShouldMatch("1")));
     Set<DocumentReference> found = new HashSet<>();
     for (int page = 0; page < 4; page++) {
