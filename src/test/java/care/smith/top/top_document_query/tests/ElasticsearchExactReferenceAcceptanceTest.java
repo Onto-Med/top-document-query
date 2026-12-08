@@ -29,7 +29,7 @@ import org.testcontainers.utility.DockerImageName;
 /** Live selected-scope acceptance, not authentication or live backend response mapping. */
 @Timeout(120)
 public class ElasticsearchExactReferenceAcceptanceTest {
-  /** Use TESTCONTAINERS_PULL_POLICY with this class to cover ES and helper images alike. */
+  /** Opt in via TESTCONTAINERS_PULL_POLICY for offline runs with all images already cached. */
   public static class NeverPullPolicy implements ImagePullPolicy {
     @Override
     public boolean shouldPull(DockerImageName imageName) {
@@ -44,7 +44,6 @@ public class ElasticsearchExactReferenceAcceptanceTest {
   @BeforeAll
   static void startOwnedContainer() {
     container = new DocumentElasticsearchContainer();
-    container.withImagePullPolicy(new NeverPullPolicy());
     container.withEnv("ES_JAVA_OPTS", "-Xms512m -Xmx512m");
     container.withCreateContainerCmdModifier(
         cmd -> cmd.getHostConfig().withMemory(1536L * 1024 * 1024));

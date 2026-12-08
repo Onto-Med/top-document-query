@@ -102,13 +102,20 @@ network downloads or expensive/container suites. Do not assume ignored verificat
 
 ## CI: integration route
 
-`.github/workflows/run-tests.yml` now defines independent checks on Ubuntu/JDK 21:
+`.github/workflows/run-tests.yml` now defines independent checks on Ubuntu/JDK 25:
 
 - Formatting (10-minute limit), non-container tests (10 minutes), and Elasticsearch integration
   (20 minutes). Formatting failure does not prevent tests; matrix fail-fast is disabled.
-- Non-container selection: `!ElasticsearchAdapterTest,!TextFinderTest`. Integration selection:
-  `ElasticsearchAdapterTest,TextFinderTest`; Testcontainers starts Elasticsearch 8.19.23 and helpers.
+- Non-container selection:
+  `!ElasticsearchAdapterTest,!TextFinderTest,!ElasticsearchExactReferenceAcceptanceTest`.
+  Integration selection:
+  `ElasticsearchAdapterTest,TextFinderTest,ElasticsearchExactReferenceAcceptanceTest`;
+  Testcontainers starts Elasticsearch 8.19.23 and helpers, pulling missing images by default.
   No external Elasticsearch service is required. Keep these lists paired when adding container tests.
+  For explicitly offline runs only, set `TESTCONTAINERS_PULL_POLICY` to
+  `care.smith.top.top_document_query.tests.ElasticsearchExactReferenceAcceptanceTest$NeverPullPolicy`
+  (quote the value in a shell to preserve `$`); all Elasticsearch and helper images must already be
+  cached. CI does not enable this opt-in policy.
 - Both suites upload `target/surefire-reports/` even after test failure, when available; artifacts
   `surefire-unit` / `surefire-integration` expire after 7 days.
 - The existing `test` check remains an aggregate gate requiring formatting and both suites to pass.

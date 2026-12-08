@@ -40,11 +40,11 @@ jobs:
         include:
           - suite: unit
             name: Non-container tests
-            selection: '!ElasticsearchAdapterTest,!TextFinderTest'
+            selection: '!ElasticsearchAdapterTest,!TextFinderTest,!ElasticsearchExactReferenceAcceptanceTest'
             timeout: 10
           - suite: integration
             name: Elasticsearch integration
-            selection: 'ElasticsearchAdapterTest,TextFinderTest'
+            selection: 'ElasticsearchAdapterTest,TextFinderTest,ElasticsearchExactReferenceAcceptanceTest'
             timeout: 20
     env:
       GH_MAVEN_PKG_AUTH_TOKEN: ${{ secrets.GH_MAVEN_PKG_AUTH_TOKEN }}
