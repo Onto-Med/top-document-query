@@ -19,3 +19,5 @@ vectorStore:
   connection:
     url: http://localhost
     port: 8882
+queryExpansion:
+  enabled: true

@@ -15,6 +15,7 @@ public class ConceptGraphStatisticsEntity implements PipelineResponseEntity {
   private String name;
   private int numberOfGraphs;
   private GraphStatsEntity[] conceptGraphs;
+  private UploadReference[] uploadReferences;
 
   public String getName() {
     return name;
@@ -38,6 +39,14 @@ public class ConceptGraphStatisticsEntity implements PipelineResponseEntity {
 
   public void setConceptGraphs(GraphStatsEntity[] conceptGraphs) {
     this.conceptGraphs = conceptGraphs;
+  }
+
+  public UploadReference[] getUploadReferences() {
+    return uploadReferences;
+  }
+
+  public void setUploadReferences(UploadReference[] uploadReferences) {
+    this.uploadReferences = uploadReferences;
   }
 
   @Override
