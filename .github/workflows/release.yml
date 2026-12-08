@@ -4,7 +4,14 @@ name: Publish Maven packages and create release
 
 on:
   release:
-    types: [created]
+    types: [published]
+  workflow_dispatch:
+    inputs:
+        release_tag:
+          description: 'Tag of the Release'
+          default: ''
+          required: true
+          type: string
 
 jobs:
   publish:
