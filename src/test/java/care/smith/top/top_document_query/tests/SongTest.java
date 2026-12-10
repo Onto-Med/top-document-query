@@ -2,8 +2,11 @@ package care.smith.top.top_document_query.tests;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import care.smith.top.model.Code;
 import care.smith.top.model.Concept;
 import care.smith.top.model.Expression;
+import care.smith.top.model.NumberValue;
+import care.smith.top.top_document_query.SONG;
 import care.smith.top.top_document_query.adapter.elasticsearch.ElasticsearchSong;
 import care.smith.top.top_document_query.functions.And;
 import care.smith.top.top_document_query.functions.Dist;
@@ -15,6 +18,10 @@ import care.smith.top.top_document_query.util.Entities;
 import care.smith.top.top_document_query.util.Expressions;
 import care.smith.top.top_document_query.util.builder.Cat;
 import care.smith.top.top_document_query.util.builder.Exp;
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.slf4j.Logger;
@@ -197,6 +204,161 @@ public class SongTest {
     assertEquals(
         "(c-de OR c1-de OR c2-de OR d-de OR d1-de OR d2-de OR e-de OR e1-de OR \"e2- de\")",
         query3);
+  }
+
+  private String subtreeQuery(Expression expression) {
+    return Expressions.getStringValue(
+        ElasticsearchSong.get().concepts(concepts).lang("de").generate(expression));
+  }
+
+  @Test
+  public void test_subtree_factory_compatibility_and_metadata() {
+    String wholeTree = subtreeQuery(SubTree.of(c));
+    for (Expression expression :
+        List.of(
+            SubTree.of(Exp.of(c)),
+            SubTree.of("c"),
+            SubTree.of(c, -1),
+            SubTree.of(Exp.of(c), -1),
+            SubTree.of("c", -1),
+            SubTree.of(c, -1, 0),
+            SubTree.of(Exp.of(c), -1, 0),
+            SubTree.of("c", -1, 0))) {
+      assertEquals(wholeTree, subtreeQuery(expression));
+    }
+    for (int maximum : List.of(0, 1, 2, -1, -2, Integer.MIN_VALUE)) {
+      assertEquals(subtreeQuery(SubTree.of(c, maximum)), subtreeQuery(SubTree.of(c, maximum, 0)));
+    }
+    assertEquals(1, SubTree.FUNCTION.getMinArgumentNumber());
+    assertEquals(3, SubTree.FUNCTION.getMaxArgumentNumber());
+    assertTrue(Arrays.asList(SONG.getExpressionFunctions()).contains(SubTree.FUNCTION));
+  }
+
+  @Test
+  public void test_subtree_ranges_and_loading_depth() {
+    assertEquals("(d-de OR d1-de OR d2-de)", subtreeQuery(SubTree.of(c, 1, 1)));
+    String descendants = "(d-de OR d1-de OR d2-de OR e-de OR e1-de OR \"e2- de\")";
+    assertEquals(descendants, subtreeQuery(SubTree.of(c, 2, 1)));
+    assertEquals(descendants, subtreeQuery(SubTree.of(c, -1, 1)));
+    assertEquals(descendants, subtreeQuery(SubTree.of(c, -7, 1)));
+    assertEquals(descendants, subtreeQuery(SubTree.of(c, Integer.MIN_VALUE, 1)));
+    assertEquals("(e-de OR e1-de OR \"e2- de\")", subtreeQuery(SubTree.of(c, 2, 2)));
+    for (int maximum : List.of(2, -1, -7)) {
+      Expression range = SubTree.of(c, maximum, 1);
+      assertEquals(maximum, SubTree.get().getDepth(range.getArguments()));
+      assertEquals(
+          Map.of("c", maximum),
+          ElasticsearchSong.get().concepts(concepts).checkForSubconceptResolution(range));
+    }
+  }
+
+  @Test
+  public void test_subtree_legacy_maximum_coercion_and_fallback() {
+    Expression fractional = Exp.function(SubTree.ID, Exp.of(c), Exp.of(new BigDecimal("1.9")));
+    assertEquals(subtreeQuery(SubTree.of(c, 1)), subtreeQuery(fractional));
+    assertEquals(1, SubTree.get().getDepth(fractional.getArguments()));
+    Expression overflow = Exp.function(SubTree.ID, Exp.of(c), Exp.of(new BigDecimal("4294967296")));
+    assertEquals(subtreeQuery(SubTree.of(c, 0)), subtreeQuery(overflow));
+    Expression malformed = Exp.function(SubTree.ID, Exp.of(c), Exp.of("bad"));
+    assertEquals(subtreeQuery(SubTree.of(c)), subtreeQuery(malformed));
+    assertThrows(ClassCastException.class, () -> SubTree.get().getDepth(malformed.getArguments()));
+    Expression invalidStart = Exp.function(SubTree.ID, Exp.of(c), Exp.of("bad"), Exp.of(-1));
+    assertThrows(IllegalArgumentException.class, () -> subtreeQuery(invalidStart));
+  }
+
+  @Test
+  public void test_subtree_invalid_start_and_range() {
+    List<Expression> invalidStarts =
+        Arrays.asList(
+            null,
+            new Expression(),
+            Exp.of("1"),
+            Exp.of(-1),
+            Exp.of(new BigDecimal("0.5")),
+            Exp.of(new BigDecimal("2147483648")),
+            Exp.of(new NumberValue()),
+            new Expression()
+                .values(List.of(Expressions.getValue(Exp.of(1)), Expressions.getValue(Exp.of(2)))));
+    for (Expression start : invalidStarts) {
+      List<Expression> args = new ArrayList<>(Arrays.asList(Exp.of(c), Exp.of(-1), start));
+      IllegalArgumentException generation =
+          assertThrows(
+              IllegalArgumentException.class,
+              () -> SubTree.get().generate(args, ElasticsearchSong.get().concepts(concepts)));
+      assertTrue(generation.getMessage().contains("startDepth"));
+      assertThrows(IllegalArgumentException.class, () -> SubTree.get().getDepth(args));
+    }
+    Expression reversed = SubTree.of(c, 1, 2);
+    assertThrows(IllegalArgumentException.class, () -> subtreeQuery(reversed));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> ElasticsearchSong.get().concepts(concepts).checkForSubconceptResolution(reversed));
+    Expression exactDecimal =
+        Exp.function(SubTree.ID, Exp.of(c), Exp.of(1), Exp.of(new BigDecimal("1.000")));
+    assertEquals(subtreeQuery(SubTree.of(c, 1, 1)), subtreeQuery(exactDecimal));
+  }
+
+  @Test
+  public void test_subtree_range_vocabulary_order_dedup_codes_and_languages() {
+    Concept child =
+        new Cat("child", false)
+            .titleDe("shared")
+            .titleEn("english")
+            .synonymDe("alias")
+            .synonymDe("shared")
+            .get();
+    child.addCodesItem(new Code().name("code name").synonyms(List.of("code alias", "alias")));
+    Concept root =
+        new Cat("root", false).titleDe("shared").synonymDe("root-only").subCategories(child).get();
+    Entities local = Entities.of(root, child);
+    ElasticsearchSong song = ElasticsearchSong.get().concepts(local).lang("de");
+    assertEquals(
+        "(shared OR alias OR \"code name\" OR \"code alias\")",
+        Expressions.getStringValue(song.generate(SubTree.of(root, 1, 1))));
+    assertEquals(
+        List.of("shared", "alias", "code name", "code alias"),
+        new ArrayList<>(Entities.getTerms(root, "de", 1, 1)));
+    assertEquals(
+        List.of("english", "code name", "code alias", "alias"),
+        Expressions.getStringValues(
+            song.lang("en").getTermsExpression("root", SONG.EXPRESSION_TYPE_TERMS_INITIAL, 1, 1)));
+    assertEquals(
+        List.of("shared", "english", "alias", "code name", "code alias"),
+        Expressions.getStringValues(
+            song.lang(null).getTermsExpression(root, SONG.EXPRESSION_TYPE_TERMS_INITIAL, 1, 1)));
+    assertEquals(Entities.getTerms(root, "de", null), Entities.getTerms(root, "de", null, 0));
+    assertEquals(Entities.getTerms(root, "de", -1), Entities.getTerms(root, "de", -1, 0));
+  }
+
+  @Test
+  public void test_subtree_empty_range_does_not_restore_root_or_expand_composites() {
+    // Empty selections fail closed rather than emitting an invalid query or restoring root terms.
+    for (Expression empty :
+        List.of(SubTree.of(e, -1, 1), SubTree.of(c, -1, 3), SubTree.of(c, 5, 3))) {
+      IllegalArgumentException error =
+          assertThrows(IllegalArgumentException.class, () -> subtreeQuery(empty));
+      assertTrue(error.getMessage().contains("selected vocabulary is empty"));
+      assertTrue(error.getMessage().contains("startDepth="));
+      assertTrue(error.getMessage().contains("maxDepth="));
+    }
+    Concept composite =
+        new Cat("composite", true).titleDe("composite-title").expression(SubTree.of(c)).get();
+    Concept root = new Cat("root", false).titleDe("root-only").subCategories(composite).get();
+    ElasticsearchSong song =
+        ElasticsearchSong.get().concepts(Entities.of(root, composite, c)).lang("de");
+    assertEquals(
+        "(composite-title)", Expressions.getStringValue(song.generate(SubTree.of(root, -1, 1))));
+    for (Expression empty : List.of(SubTree.of(root, -1, 2), SubTree.of(composite, -1, 1))) {
+      IllegalArgumentException error =
+          assertThrows(IllegalArgumentException.class, () -> song.generate(empty));
+      assertTrue(error.getMessage().contains("selected vocabulary is empty"));
+    }
+    Concept noVocabulary = new Cat("empty", false).titleDe("nur-deutsch").get();
+    song.concepts(Entities.of(noVocabulary)).lang("en");
+    assertTrue(
+        assertThrows(IllegalArgumentException.class, () -> song.generate(SubTree.of(noVocabulary)))
+            .getMessage()
+            .contains("selected vocabulary is empty"));
   }
 
   @Test

@@ -174,20 +174,33 @@ public class Entities {
    * @return
    */
   public static Set<String> getTerms(Entity e, String lang, Integer subTreeLevel) {
-    Set<String> terms = getTitlesAndSynonyms(e, lang);
-    terms.addAll(getCodeTitle(e, lang));
-    if (subTreeLevel == null || subTreeLevel == 0) return terms;
-    Integer stlvl = subTreeLevel - 1;
-    if (!(e instanceof SingleConcept)) return terms;
+    return getTerms(e, lang, subTreeLevel, 0);
+  }
 
+  /** Collect vocabulary at inclusive absolute depths, with the root at depth zero. */
+  public static Set<String> getTerms(Entity e, String lang, Integer maxDepth, int startDepth) {
+    int maximum = maxDepth == null ? 0 : maxDepth;
+    if (startDepth < 0 || (maximum >= 0 && startDepth > maximum))
+      throw new IllegalArgumentException(
+          "Invalid SubTree range: startDepth must be nonnegative and not exceed maxDepth");
+    Set<String> terms = new LinkedHashSet<>();
+    collectTerms(e, lang, maximum, startDepth, 0, terms);
+    return terms;
+  }
+
+  private static void collectTerms(
+      Entity e, String lang, int maxDepth, int startDepth, int depth, Set<String> terms) {
+    if (depth >= startDepth) {
+      terms.addAll(getTitlesAndSynonyms(e, lang));
+      terms.addAll(getCodeTitle(e, lang));
+    }
+    if ((maxDepth >= 0 && depth >= maxDepth) || !(e instanceof SingleConcept)) return;
     SingleConcept c = (SingleConcept) e;
     if (c.getSubConcepts() != null) {
       for (Concept child : c.getSubConcepts()) {
-        terms.addAll(getTerms(child, lang, stlvl));
+        collectTerms(child, lang, maxDepth, startDepth, depth + 1, terms);
       }
     }
-
-    return terms;
   }
 
   private static List<String> getAnnotations(List<LocalisableText> txts, String lang) {

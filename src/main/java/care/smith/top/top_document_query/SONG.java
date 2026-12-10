@@ -188,7 +188,12 @@ public class SONG {
    * @return
    */
   public Expression getTermsExpression(String conId, String type, Integer subTreeLevel) {
-    return getTermsExpression(getConcept(conId), type, subTreeLevel);
+    return getTermsExpression(conId, type, subTreeLevel, 0);
+  }
+
+  public Expression getTermsExpression(
+      String conId, String type, Integer maxDepth, int startDepth) {
+    return getTermsExpression(getConcept(conId), type, maxDepth, startDepth);
   }
 
   /**
@@ -199,7 +204,11 @@ public class SONG {
    * @return
    */
   public Expression getTermsExpression(Entity con, String type, Integer subTreeLevel) {
-    Set<String> terms = Entities.getTerms(con, lang, subTreeLevel);
+    return getTermsExpression(con, type, subTreeLevel, 0);
+  }
+
+  public Expression getTermsExpression(Entity con, String type, Integer maxDepth, int startDepth) {
+    Set<String> terms = Entities.getTerms(con, lang, maxDepth, startDepth);
     if (terms.isEmpty()) return new Expression();
     return Exp.of(terms.stream().map(Val::of).collect(Collectors.toList())).type(type);
   }
