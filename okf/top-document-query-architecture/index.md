@@ -13,6 +13,7 @@ A small, source-backed navigation layer for this Java library, not an end-to-end
 - [Adapters, scope and provenance](adapters.md): configuration loading, index selection, document identity and stream lifecycle.
 - [Concept Graphs and query expansion](integrations.md): HTTP managers, input bindings, NLP boundary and semantic compilation.
 - [Runtime, tests and limitations](runtime.md): dependencies, coverage map and unverified integration boundaries.
+- [Elasticsearch 8.19 knowledge](../elasticsearch-8.19/index.md): separate official-documentation reference for query semantics, analysis, highlighting, pagination and client operation; not a claim that TOP implements every documented capability.
 
 ## Existing documentation remains authoritative for its scope
 

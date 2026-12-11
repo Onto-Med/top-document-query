@@ -1,6 +1,23 @@
 # Query-expansion semantic bundles
 
-> Status: design draft; not yet implemented.
+> Status: library compiler and normalization implemented; backend bundle integration and explicit presentation metadata remain open.
+
+## Current implementation status
+
+Source inspection confirms phases 1 and 2 below are implemented in
+`src/main/java/care/smith/top/top_document_query/query_expansion/`:
+`QueryExpansionRelationEdge`, `QueryExpansionBundle`, `QueryExpansionBundleCompiler`, and
+`QueryExpansionExpressionNormalizer`. Focused compiler and normalizer tests exist under
+`src/test/java/care/smith/top/top_document_query/tests/`; they were inspected, not rerun for this audit.
+
+Phase 3 is not complete. The current backend `QueryExpansionApiDelegateImpl` still invokes
+`QueryExpansionExpressionCompiler.compileRelation` and creates per-edge drafts, rather than calling
+the bundle compiler. The frontend groups selected drafts for preview/save and can compress exact
+category membership with `SubTree`, but still parses arrow-style titles. This frontend behavior is
+not integration of the library's mapping/relation/connected-component bundle compiler.
+
+The following sections retain the design rationale and remaining integration requirements; statements
+about current per-edge generation describe the backend, not absence of the library compiler.
 
 ## Motivation
 
@@ -209,31 +226,36 @@ Unresolved endpoints must be handled conservatively:
 
 ## Suggested implementation phases
 
-### Phase 1: bundle compiler
+### Phase 1: bundle compiler — implemented
 
-1. Add relation-edge and bundle value types in `top-document-query`.
-2. Implement grouping by mapping, relation, and connected component.
-3. Reuse `QueryExpansionExpressionCompiler` for individual edges.
-4. Combine compiled expressions without advanced normalization.
-5. Add deterministic ordering and focused unit tests.
+- [x] Add relation-edge and bundle value types in `top-document-query`.
+- [x] Implement grouping by mapping, relation, strategy, and connected component.
+- [x] Reuse `QueryExpansionExpressionCompiler` for individual non-exclusion edges.
+- [x] Combine compiled expressions; construct exclusions per source before combining.
+- [x] Add deterministic ordering and focused unit tests.
 
-This phase can initially return the semantics-preserving `OR` of compiled edge expressions.
+The compiler also invokes the phase-2 normalizer; it does not stop at an unnormalized edge disjunction.
 
-### Phase 2: expression normalization
+### Phase 2: expression normalization — implemented
 
-1. Flatten nested associative `AND` and `OR` expressions.
-2. Remove duplicate operands.
-3. Factor identical sources where equivalence is guaranteed.
-4. Add specific, tested handling for exclusion expressions.
-5. Keep phrase and proximity pairs intact.
+- [x] Flatten nested associative `AND` and `OR` expressions.
+- [x] Remove duplicate operands.
+- [x] Factor shared conjunction operands where equivalence is guaranteed.
+- [x] Add specific, tested handling for exclusion expressions.
+- [x] Keep phrase and proximity pairs intact.
 
-### Phase 3: integration and presentation
+Compiler/normalizer expression tests do not establish Elasticsearch execution correctness; see the
+[Elasticsearch implementation review](elasticsearch-implementation-review.md).
 
-1. Replace per-edge draft construction in `top-backend` with bundle compilation.
-2. Generate bundle-oriented titles and descriptions.
-3. Remove frontend parsing of arrow-style titles.
-4. Expose explicit bundle grouping metadata if the API model permits it.
-5. Add backend and frontend integration tests.
+### Phase 3: integration and presentation — open
+
+- [ ] Replace per-edge draft construction in `top-backend` with bundle compilation.
+- [ ] Generate library-bundle-oriented titles and descriptions in the backend.
+- [ ] Remove frontend parsing of arrow-style titles.
+- [ ] Expose explicit bundle grouping metadata if the API model permits it.
+- [ ] Add backend and frontend integration tests for the library bundle path.
+
+Existing frontend grouping/title/membership tests cover the current frontend path, not this phase.
 
 ### Later extensions
 
@@ -265,7 +287,7 @@ The implementation should cover at least:
 
 ## Open decisions
 
-Before implementation, confirm:
+Before backend integration or extending the implemented library behavior, confirm:
 
 1. whether connected components are the desired bundle granularity in all initial profiles;
 2. whether explicit bundle metadata can be added to the generated-draft API now or should follow later;

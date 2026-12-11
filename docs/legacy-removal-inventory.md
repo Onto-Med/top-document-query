@@ -1,8 +1,12 @@
 # Legacy and compatibility removal inventory
 
-Read [handoff/status](index.md) first. **L01–L11 remain open; L12 is removed, with a passing CI run reported by the user.
-Tracking alone is not deprecation or deletion authorization.** Scope: compatibility retained during this migration, not a full historical dead-code audit.
-Callers below were source-checked locally/in backend; recheck external consumers before removal.
+Read [handoff/status](index.md) first. **L01–L11 are retained compatibility/active migration bridges;
+removal remains gated. L12 removal is verified in source, with historical passing CI reported by the user.
+Tracking alone is not deprecation or deletion authorization.** These are not unfinished authorized removal tasks.
+Scope: compatibility retained during this migration, not a full historical dead-code audit.
+This update reuses the current-branch source audit described in [cross-project status](index-selection-impact.md),
+not merged/deployed production evidence. No new tests or CI verification were performed.
+Recheck external consumers before removal.
 
 Locations are relative to `src/main/java/care/smith/top/top_document_query/`, unless noted.
 Backend paths are relative to `../top-backend/src/main/java/care/smith/top/backend/`.
@@ -26,9 +30,11 @@ These methods respect selected indices but omit provenance in returned `Document
 Elasticsearch's `searchIndexedDocuments(Query, ...)` / `streamIndexedDocuments(Query, ...)` cover
 advanced queries, but are not replacements for every abstract adapter contract.
 
-Callers: backend `api/nlp/DocumentApiDelegateImpl.java` (browse/filter/query results),
-`service/nlp/ConceptClusterService.java` (`createGraphInNeo4j()` hydration);
-local `ElasticsearchAdapterTest` and `ElasticsearchIndexScopeTest`.
+**Status: retained compatibility; consumer migration partially complete.** Backend
+`api/nlp/DocumentApiDelegateImpl.java` now uses indexed APIs for ordinary browse/filter operations,
+but saved-query results still use `getDocumentsByIdsPaged` (`:227–246`). Graph publication now uses
+exact-reference hydration, not document-only lookup. Local `ElasticsearchAdapterTest` and
+`ElasticsearchIndexScopeTest` retain compatibility coverage; missing adapter-neutral equivalents remain.
 
 **Gate:** migrate consumers/response models and provide missing filter equivalents, preserving
 AND/OR/default and combined ID/term semantics. Do not lose capabilities during removal.
@@ -38,9 +44,11 @@ AND/OR/default and combined ID/term semantics. Do not lose capabilities during r
 Locations: `TextAdapter.getDocumentById(...)`, Elasticsearch override.
 Replacement: `getDocument(DocumentReference, ...)` with source/index/Elasticsearch ID.
 
-Callers: backend `DocumentApiDelegateImpl`, `PhraseApiDelegateImpl`, `ConceptClusterApiDelegateImpl`
-under `api/nlp/`, plus local tests. **The base exact-reference method also delegates through the old
-ID-only hook**; Elasticsearch's override does not.
+**Status: retained compatibility; named backend endpoint callers migrated.** Backend
+`DocumentApiDelegateImpl`, `PhraseApiDelegateImpl`, `ConceptClusterApiDelegateImpl` under `api/nlp/`
+now call `getDocument(reference, ...)`. Local tests retain legacy coverage. **The base exact-reference
+method still delegates through the old ID-only hook** (`TextAdapter.java:107–112`);
+Elasticsearch's override does not.
 
 **Gate:** migrate exact references through details/highlights/phrase/cluster requests and replace
 that base delegation/other adapter implementations. Test duplicate IDs and aliases. Returning plain
@@ -51,7 +59,7 @@ that base delegation/other adapter implementations. Test duplicate IDs and alias
 Location: `adapter/elasticsearch/ElasticsearchAdapter.java`:
 `documentStream(...)`, `toPage(...)`, `documentCollector(...)`.
 
-These project indexed/hit results back to plain documents. **Gate:** reassess after L01/L02, not
+**Status: retained active helpers.** These project indexed/hit results back to plain documents. **Gate:** reassess after L01/L02, not
 independently. `documentCollector()` also serves the exact-reference lookup and cannot just be deleted.
 
 ## L04 — Import overload without destination argument
@@ -59,7 +67,8 @@ independently. `documentCollector()` also serves the exact-reference lookup and 
 Locations: `TextAdapter.importDocuments(Document[], String)` and Elasticsearch override.
 Explicit entry: `importDocuments(String index, Document[], String)`.
 
-Caller: backend `api/nlp/DocumentApiDelegateImpl.importDocuments()`.
+**Status: retained scoped dispatch hook; backend direct caller migrated.** Backend
+`api/nlp/DocumentApiDelegateImpl.importDocuments()` now calls `importDocuments(index, ...)` (`:251–262`).
 Local `ElasticsearchAdapterTest.createIndexAndUploadDocuments()` now uses an explicit destination;
 scope tests still intentionally exercise legacy dispatch/rejection.
 
@@ -76,7 +85,8 @@ Locations: `adapter/config/AdapterConfigLoader.load()` (missing version means 1)
 `src/main/resources/text_adapter_config_schema.json`, and
 `src/test/resources/config/Example_Adapter.yml` / `Example_Adapter_Local.yml`.
 
-Legacy layout: `index`, `field`, `batchSize`, `replaceFields`, `labelKey`, `otherId`, `dateField`,
+**Status: retained V1 compatibility; removal decision open.** No deployed-file migration evidence
+was established. Legacy layout: `index`, `field`, `batchSize`, `replaceFields`, `labelKey`, `otherId`, `dateField`,
 `conceptGraph.connection`, `vectorStore.connection`, split URL/port/alternate URL.
 Replacement: v2 layout, not deletion of the underlying settings.
 
@@ -86,7 +96,8 @@ versions and remove the schema branch together. Keep schema and loader behavior 
 ## L06 — Flat Java configuration / v2 normalization
 
 Locations: `adapter/config/TextAdapterConfig.java`, `AdapterConfigLoader.fromV2()`.
-The fields below and their getter/setter pairs are still the **active Java model for v2**, not unused aliases.
+**Status: active model and retained bridge; replacement decision open.** The fields below and
+their getter/setter pairs are still the **active Java model for v2**, not unused aliases.
 
 | Java attribute | V2 input |
 | --- | --- |
@@ -115,7 +126,8 @@ Location: `adapter/config/Connection.java`: `url`, `alternateUrl`, string `port`
 pairs, `legacyEndpoint(...)`, `hasLegacyAddress()`, mixed-format checks; reassess
 `baseUrl(...)` / `defaultPort(...)` after removing projections.
 
-Replacement: `getEndpoints()/setEndpoints()`, populated from v2 Elasticsearch and service `endpoints`
+**Status: partially migrated; compatibility retained.** Replacement: `getEndpoints()/setEndpoints()`,
+populated from v2 Elasticsearch and service `endpoints`
 lists. Old getters project these to primary URL/port and one alternate URL; this loses further
 endpoints and the alternate's independent port. No full-list service fallback is wired downstream yet.
 
@@ -132,6 +144,8 @@ HTTPS, ordered endpoints and independent ports. Keep full-URI validation/handlin
 Location: `adapter/IndexSelection.java`: version-1 branches in `select()` / `configured()` normalize
 through `NLPUtils.stringConformity()`; `defaultRead()` permits unscoped all-index legacy reads.
 Replacement: exact v2 names and explicit multi-index scope.
+**Status: retained version-specific compatibility.** Backend request browsing has migrated;
+V1/query boundaries remain.
 
 **Gate:** complete L05 and request-scope migration, then remove version-specific branches, not
 `IndexSelection` or the globally used naming utility.
@@ -144,6 +158,7 @@ delete every setter.
 ## L09 — CSV compatibility and optional hit provenance
 
 Locations: `converter/csv/DocumentCSV.java`, `CSVDataRecord.java`, `adapter/DocumentHit.java`.
+**Status: provenance migration partially implemented; compatibility retained.**
 
 - `readFirstColumn()/readColumn()` accept old four-column data headers. Backend
   `DocumentQueryService.getDocumentIdsAndOffsets()` uses them to build an ID-keyed map, losing indices.
@@ -162,6 +177,7 @@ not those attributes themselves. In particular, `DocumentHit.getDocumentId()` is
 ## L10 — Unused legacy date metadata
 
 Locations: `TextAdapterConfig.dateField`, getter/setter, `toString()`, legacy schema property.
+**Status: retained legacy metadata; external-use decision open.**
 No runtime consumer found in the earlier document-query/backend/concept-graphs source review;
 v2 omits it. **Gate:** confirm external/deployed use before removal with/after L05. Do not invent a
 replacement or remove unrelated query date-restriction models.
@@ -172,6 +188,7 @@ Location: `adapter/TextAdapter.java`: default `forIndices()` and five indexed-li
 `UnsupportedOperationException` to preserve old subclasses. Exact-reference/import defaults still
 use older hooks (L02/L04).
 
+**Status: retained migration defaults; interface decision open.**
 These are new bridges, not obsolete indexed features. **Gate:** inventory/migrate supported subclasses,
 then consider required abstract methods or capability interfaces. Do not remove the replacement APIs.
 
@@ -180,8 +197,10 @@ then consider required abstract methods or capability interfaces. Do not remove 
 Removed with user approval on 2026-10-30 after aligning both clients and the target/test Elasticsearch
 server to 8.19.23. `SearchCursor` uses standard `openPointInTime()` and its typed response again;
 `OPEN_PIT_WITHOUT_BODY` and id-only parsing are gone. Tests retain routing, keep-alive, client-option,
-response-decoding and lifecycle coverage. All 43 non-container tests pass; the user reports a clean
-CI run after the subsequent `search_after` fix. The agent did not fetch the CI run.
+response-decoding and lifecycle coverage. Historical validation recorded 43 passing non-container
+tests; the user reported a clean CI run after the subsequent `search_after` fix. The agent did not
+fetch the CI run, and this documentation update did not rerun tests. The source audit verified the
+standard PIT/`searchAfter` implementation and 8.19.23 client/test-container pins, not live CI.
 
 Historical reason: the 8.18.8 client sent an empty body rejected by the old 8.8.1 test server. Removing
 the shim does not establish support for that older server; revisit compatibility only if required.

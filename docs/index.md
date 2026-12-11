@@ -1,13 +1,37 @@
-# Start here: v2 configuration and index-selection handoff
+# Start here: implementation status and verification history
 
-**Review/verification state:** file-by-file user review is complete. The user reports all existing
-CI checks passing after version alignment and the search fix. Broader cross-project readiness and
-additional edge-case integration coverage are not established by that result.
+**Current audit:** source inspection distinguishes implemented features, remaining integration work,
+and retained compatibility below. No tests, containers, network requests or CI verification were run
+for this documentation audit. Earlier user-reported CI and local results remain historical evidence,
+not confirmation of current end-to-end readiness.
+
+## Current task status
+
+| Work | Status |
+| --- | --- |
+| Document-query v2 configuration, request-scoped indices, exact document identity and PIT streaming | Implemented; see the library boundary below. |
+| API 0.15.0 index/reference/pipeline-binding contracts | Present in source; not an outstanding contract-design task as a whole. |
+| Backend/frontend browsing, upload destination, pipeline server-input binding, exact document/phrase/cluster lookup | Implemented in the inspected integration branches; not newly runtime-verified. |
+| Persisted concept-query index, scoped execution and exact saved-result identities | Partial: API/frontend carry index, but backend query persistence/execution and result maps still need migration. Historical result browsing is disabled in the frontend. |
+| RAG | Selected-analysis process context is wired; exact citation references/filtering remain incomplete, and citation opening is disabled. |
+| Full service endpoint-list forwarding/fallback | Partial: library stores lists; backend still projects legacy split addresses. |
+| Semantic-bundle compiler and expression normalization | Implemented in the library, with focused tests present. |
+| Library semantic-bundle backend integration and explicit frontend metadata | Open; existing frontend grouping is a separate path. |
+| Legacy inventory L01–L11 | Retained compatibility/active bridges, not an authorized deletion backlog. |
+| Legacy inventory L12: PIT wire shim | Removed; standard aligned-client PIT API is used. |
+| Elasticsearch correctness/robustness findings | Open; review recorded, no fixes applied. |
+
+Cross-project findings describe the current working source: document-query `main`, backend
+`integration/query-expansion-adapter`, frontend `integration/query-expansion-provenance`, API
+`query-expansion-adaper-improvements-integration`, and Concept Graphs `adapter-yml-improvements`.
+They do not imply that these changes are merged or deployed.
 
 ## Read next
 
 - [Cross-project impact](index-selection-impact.md): implementation boundary, source locations, pending work.
-- [Legacy-removal inventory](legacy-removal-inventory.md): compatibility items L01–L11 and removal gates.
+- [Legacy-removal inventory](legacy-removal-inventory.md): retained compatibility items L01–L11 and removal gates; L12 removed.
+- [Semantic bundles](query-expansion-semantic-bundles.md): implemented library phases and remaining backend/presentation integration.
+- [Elasticsearch review](elasticsearch-implementation-review.md): open correctness and robustness findings.
 - [Configuration/usage guide](../src/test/resources/config/README.md) and
   [v2 example](../src/test/resources/config/Example_Adapter_v2.yml).
 
@@ -20,8 +44,9 @@ locations and removal prerequisites. Prefer current source over stale prose; upd
   Choose the target in the operation/UI instead of relying on list order.
 - Initial product policy: exactly one active index per browsing/query context; saved queries persist
   that choice. This is not shared global state. Existing library multi-index capabilities remain,
-  but are not exposed as multi-select in the initial UI/API behavior. Contract representation is
-  still to be agreed; document provenance remains required.
+  but are not exposed as multi-select in the initial UI/API behavior. API contracts now include
+  `ConceptQuery.index`, `DocumentReference` and pipeline input binding; query backend migration
+  remains incomplete. Document provenance remains required.
 - Keep one shared `source.batchSize` for Java retrieval/page sizes and Python ingestion fetches.
 - Use ordered complete URI lists: Elasticsearch `connection.endpoints` and service
   `services.conceptGraph.endpoints` / `services.vectorStore.endpoints` (primary, then fallbacks).
@@ -49,21 +74,27 @@ rather than look like empty final batches; invalid config throws instead of retu
 connection attempts throw; stream callers must close early-stopped streams. Endpoint paths/credentials
 are rejected, not silently discarded. These changes must not be presented as behavior-neutral.
 
-The implementation and its tests were changed **only in this repository**. Sibling-project review was
-read-only. No claim is made that existing backend/frontend flows already support explicit index selection.
+The original library implementation checkpoint changed only this repository. Since then,
+sibling repositories have gained explicit-selection/provenance implementations described in the
+current status table and impact inventory. This housekeeping audit was read-only outside `docs/`;
+it does not establish end-to-end behavior or authorize further sibling-project changes.
 
 ## Pending decisions and authorization boundary
 
-Still to decide: shared API document/query models and scope representation, pipeline identity and
-persisted source binding, legacy-request/archive policy, and eventual public Java configuration shape.
-Library support for a feature is not approval of the corresponding end-to-end UX/contract.
+Remaining integration work includes backend query index persistence/scoped execution, exact saved-result
+identity, full endpoint-list forwarding, RAG citation/filter contracts and the library semantic-bundle path.
+API reference/index models and durable pipeline input binding already exist; do not list them as wholly
+undecided. Global count/deduplication policy, legacy request/archive handling, eventual public Java
+configuration shape and removal gates still require explicit decisions where applicable.
 
-Baseline review/testing is complete: local non-container tests pass and the user reports a clean
-CI run, including the existing Elasticsearch integration suite. Local Docker remains unavailable;
-CI provides that execution environment. Await the next agreed task. These lists are **not instructions
+Earlier baseline local/CI results are recorded below. Authorization/access-control correctness and
+current end-to-end readiness were not established by this source audit. These lists are **not instructions
 to automatically implement sibling-project changes, remove compatibility APIs, or broaden the refactor**.
 
-## Recorded verification
+## Recorded verification — historical checkpoints
+
+The entries below preserve their original dates and environments. “Latest” refers to those recorded
+checkpoints, not a new verification during housekeeping; the current POM targets Java 25.
 
 - Latest CI result (2026-10-30): user reports the workflow completed without problems/errors after
   the `search_after` fix, with clients/test server aligned to 8.19.23 and the PIT shim removed.
@@ -94,7 +125,10 @@ to automatically implement sibling-project changes, remove compatibility APIs, o
   connection with the container's sole endpoint. The import test uses a separate v2 allowlist,
   explicit destination and scoped read without mutating the shared adapter; refresh replaces sleep.
   Test bytecode was checked; the first CI run reached these tests but failed on PIT opening.
-  Additional real-server coverage of new multi-index/alias/PIT/fallback cases remains pending.
+  At that checkpoint, additional real-server coverage was pending. Current source now includes
+  `ElasticsearchExactReferenceAcceptanceTest` for multi-index identity, filtered aliases, rollover and
+  exact-reference paging, plus offline PIT/scope tests. This audit did not execute those tests or
+  establish complete live fallback coverage.
 - `git diff --check` passed at the implementation checkpoint; rerun after subsequent edits.
 
 For subsequent runs, use the targeted command in the configuration guide; request approval before
